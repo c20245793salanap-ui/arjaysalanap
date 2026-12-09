@@ -1,19 +1,25 @@
+---
+const { motionEnabled = true } = Astro.props;
+---
+
 <header class="topbar">
-    <a class="brand" href="#home">✦ JAYJAY</a>
+    <a class="brand" href="/#home">✦ JAYJAY</a>
 
     <nav class="nav" aria-label="Main navigation">
-        <a href="#home">Home</a>
-        <a href="#projects">Projects</a>
-        <a href="#services">Services</a>
-        <a href="#contact">Contact</a>
+        <a href="/#home">Home</a>
+        <a href="/#projects">Projects</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
     </nav>
 
     <div class="header-actions">
         <button id="toggle-dark" class="nav-button" type="button" aria-label="Toggle color theme">
             Light Mode
         </button>
-        <button id="replay-timeline" class="nav-button" type="button" aria-controls="home">
-            Refresh
-        </button>
+        {motionEnabled && (
+            <button id="replay-timeline" class="nav-button" type="button" aria-controls="home">
+                Refresh
+            </button>
+        )}
     </div>
 </header>

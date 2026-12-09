@@ -3,9 +3,10 @@ import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import "../styles/global.css";
 const name = "JAYJAY";
+const { motionEnabled = true } = Astro.props;
 ---
 
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-motion={motionEnabled ? "enabled" : "off"}>
     <head>
         <meta charset="UTF-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -16,17 +17,40 @@ const name = "JAYJAY";
         <title>{name} | My Portfolio</title>
     </head>
     <body>
-        <div id="progressBar" class="progress-bar" aria-hidden="true"></div>
+        {motionEnabled && (
+            <div id="progressBar" class="progress-bar" aria-hidden="true"></div>
+        )}
         <div class="site-shell">
-            <Header />
+            <Header motionEnabled={motionEnabled} />
             <slot />
             <Footer />
-            <script src="../scripts/animations.js"></script>
             <script>
-            import { FallingLeaves } from "falling-leaves";
+                const motionEnabled =
+                    document.documentElement.dataset.motion !== "off";
 
-            new FallingLeaves({ shapes: ["maple", "oak", "ginkgo", "birch", "oval"] });
-        </script>
+                if (motionEnabled) {
+                    import("../scripts/animations.js");
+                    import("falling-leaves").then(({ FallingLeaves }) => {
+                        const leafContainer = document.querySelector(".hero");
+                        if (leafContainer) {
+                            new FallingLeaves({
+                                container: leafContainer,
+                                shapes: ["maple", "oak", "ginkgo", "birch", "oval"],
+                            });
+                        }
+                    });
+                } else {
+                    const toggleButton = document.querySelector("#toggle-dark");
+                    toggleButton?.addEventListener("click", () => {
+                        document.documentElement.classList.toggle("dark");
+                        const isDark =
+                            document.documentElement.classList.contains("dark");
+                        toggleButton.textContent = isDark
+                            ? "☀️ Light Mode"
+                            : "🌙 Dark Mode";
+                    });
+                }
+            </script>
         </div>
     </body>
 </html>

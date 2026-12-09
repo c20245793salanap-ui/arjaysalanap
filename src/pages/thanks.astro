@@ -1,9 +1,97 @@
-<section class="mx-auto max-w-xl px-6 py-24 text-center">
-    <h1 class="text-3xl font-bold">Thank you!</h1>
-    <p class="mt-4 text-ink-muted">
-        Your message was sent. I will get back to you soon.
-    </p>
-    <a href="/" class="btn-primary mt-8 inline-block">
-        Back to home
-    </a>
-</section>
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout motionEnabled={false}>
+    <main class="thanks-page">
+        <section class="thanks-card" aria-labelledby="thanks-title">
+            <div class="thanks-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path
+                        d="m6 12.5 4 4L18 8"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+            </div>
+            <span class="small-label">MESSAGE RECEIVED</span>
+            <h1 id="thanks-title">Thank you!</h1>
+            <p>
+                Your message was sent successfully. I’ll get back to you as soon
+                as I can.
+            </p>
+            <div class="thanks-actions">
+                <a class="primary-button" href="/">Back to home</a>
+                <a class="secondary-button" href="/#projects">Explore projects</a>
+            </div>
+        </section>
+    </main>
+</BaseLayout>
+
+<style>
+    .thanks-page {
+        display: grid;
+        min-height: 65vh;
+        place-items: center;
+        padding: 48px 16px;
+    }
+
+    .thanks-card {
+        width: min(100%, 620px);
+        padding: clamp(2rem, 6vw, 4rem);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background:
+            linear-gradient(145deg, rgba(29, 78, 216, 0.12), transparent 58%),
+            var(--panel);
+        box-shadow: 0 24px 60px var(--shadow);
+        text-align: center;
+    }
+
+    .thanks-icon {
+        display: grid;
+        width: 64px;
+        height: 64px;
+        place-items: center;
+        margin: 0 auto 1.5rem;
+        border: 1px solid rgba(119, 240, 165, 0.4);
+        border-radius: 50%;
+        background: rgba(119, 240, 165, 0.12);
+        color: #77f0a5;
+    }
+
+    .thanks-icon svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    .thanks-card .small-label {
+        margin-bottom: 0.75rem;
+    }
+
+    .thanks-card h1 {
+        margin: 0;
+        color: var(--text);
+        font-size: clamp(2.5rem, 7vw, 4rem);
+        font-weight: 900;
+        letter-spacing: -0.06em;
+        line-height: 1;
+    }
+
+    .thanks-card p {
+        max-width: 420px;
+        margin: 1rem auto 0;
+        color: var(--muted);
+        line-height: 1.7;
+    }
+
+    .thanks-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.85rem;
+        margin-top: 2rem;
+    }
+</style>
