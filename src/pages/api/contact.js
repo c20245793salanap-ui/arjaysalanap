@@ -70,21 +70,27 @@ export async function POST({ request, redirect }) {
     const email = String(formData.get("email") ?? "").trim();
     const message = String(formData.get("message") ?? "").trim();
     const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const validationErrors = [];
 
-    if (
-        !name ||
-        !emailLooksValid ||
-        !message ||
-        name.length > 100 ||
-        message.length > 2000
-    ) {
+    if (!name) validationErrors.push("Name is required.");
+    if (name.length > 100) {
+        validationErrors.push("Name must be 100 characters or fewer.");
+    }
+    if (!emailLooksValid || email.length > 254) {
+        validationErrors.push("Enter a valid email address.");
+    }
+    if (!message) validationErrors.push("Message is required.");
+    if (message.length > 2000) {
+        validationErrors.push("Message must be 2,000 characters or fewer.");
+    }
+
+    if (validationErrors.length > 0) {
         return respond(
             { request, redirect },
             {
                 ok: false,
                 status: 400,
-                message:
-                    "Please enter your name, a valid email address, and a message of 2,000 characters or fewer.",
+                message: validationErrors.join(" "),
             },
             "/error?reason=validation",
         );
