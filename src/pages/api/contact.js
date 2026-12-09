@@ -19,38 +19,96 @@ function escapeHtml(value) {
     return value.replace(/[&<>"']/g, (character) => entities[character]);
 }
 
+function respond({ request, redirect }, { ok, status, message }, fallbackPath) {
+    if (request.headers.get("accept")?.includes("application/json")) {
+        return new Response(JSON.stringify({ ok, message }), {
+            status,
+            headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "no-store",
+            },
+        });
+    }
+
+    return redirect(fallbackPath, 303);
+}
+
 export async function POST({ request, redirect }) {
-    const formData = await request.formData();
+    let formData;
+    try {
+        formData = await request.formData();
+    } catch (error) {
+        console.error("Could not read contact form submission:", error);
+        return respond(
+            { request, redirect },
+            {
+                ok: false,
+                status: 400,
+                message: "We couldn't read your message. Please try again.",
+            },
+            "/error?reason=validation",
+        );
+    }
 
     if (formData.get("website")) {
-        return redirect("/thanks", 303);
+        return respond(
+            { request, redirect },
+            {
+                ok: true,
+                status: 200,
+                message: "Thank you. Your message has been received.",
+            },
+            "/thanks",
+        );
     }
 
     const name = String(formData.get("name") ?? "").trim();
     const email = String(formData.get("email") ?? "").trim();
+    const subject = String(formData.get("subject") ?? "").trim();
     const message = String(formData.get("message") ?? "").trim();
     const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
     if (
         !name ||
+        !subject ||
         !emailLooksValid ||
         !message ||
         name.length > 100 ||
+        subject.length > 150 ||
         message.length > 2000
     ) {
-        return redirect("/error?reason=validation", 303);
+        return respond(
+            { request, redirect },
+            {
+                ok: false,
+                status: 400,
+                message:
+                    "Please enter your name, a valid email address, a subject, and a message of 2,000 characters or fewer.",
+            },
+            "/error?reason=validation",
+        );
     }
 
     if (!RESEND_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {
         console.error(
             "Missing RESEND_API_KEY, CONTACT_TO_EMAIL, or CONTACT_FROM_EMAIL",
         );
-        return redirect("/error?reason=configuration", 303);
+        return respond(
+            { request, redirect },
+            {
+                ok: false,
+                status: 503,
+                message:
+                    "The contact email service is not configured. Please try again later.",
+            },
+            "/error?reason=configuration",
+        );
     }
 
     const resend = new Resend(RESEND_API_KEY);
     const escapedName = escapeHtml(name);
     const escapedEmail = escapeHtml(email);
+    const escapedSubject = escapeHtml(subject);
     const replyUrl = `mailto:${encodeURIComponent(email).replace(/%40/gi, "@")}`;
     const escapedReplyUrl = escapeHtml(replyUrl);
     const escapedMessage = escapeHtml(message).replace(/\r\n?|\n/g, "<br>");
@@ -61,8 +119,8 @@ export async function POST({ request, redirect }) {
             from: CONTACT_FROM_EMAIL,
             to: CONTACT_TO_EMAIL,
             replyTo: email,
-            subject: "New website contact message",
-            text: `Name: ${name}\nEmail: ${email}\n\n${message}\n\nReply directly to this email to get back in touch.`,
+            subject: `Website contact: ${subject}`,
+            text: `Subject: ${subject}\nName: ${name}\nEmail: ${email}\n\n${message}\n\nReply directly to this email to get back in touch.`,
             html: `
             <!doctype html>
             <html lang="en">
@@ -83,6 +141,8 @@ export async function POST({ request, redirect }) {
                                     <tr>
                                         <td style="padding:0 28px 24px;">
                                             <p style="margin:0 0 18px;color:#c1cde3;font-size:14px;line-height:1.6;">Someone sent a message through your website contact form.</p>
+                                            <p style="margin:0 0 6px;color:#93c5fd;font-size:10px;font-weight:bold;letter-spacing:1.2px;">SUBJECT</p>
+                                            <p style="margin:0 0 20px;color:#eff6ff;font-size:15px;line-height:1.5;">${escapedSubject}</p>
                                             <p style="margin:0 0 6px;color:#93c5fd;font-size:10px;font-weight:bold;letter-spacing:1.2px;">FROM</p>
                                             <p style="margin:0 0 3px;color:#eff6ff;font-size:15px;font-weight:bold;line-height:1.5;">${escapedName}</p>
                                             <p style="margin:0 0 20px;font-size:13px;line-height:1.5;"><a href="${escapedReplyUrl}" style="color:#93c5fd;text-decoration:underline;">${escapedEmail}</a></p>
@@ -114,13 +174,39 @@ export async function POST({ request, redirect }) {
         });
     } catch (error) {
         console.error("Failed to send contact email:", error);
-        return redirect("/error?reason=delivery", 303);
+        return respond(
+            { request, redirect },
+            {
+                ok: false,
+                status: 502,
+                message:
+                    "Your message couldn't be sent. Check the email address and try again later.",
+            },
+            "/error?reason=delivery",
+        );
     }
 
     if (sendResult.error) {
         console.error("Resend rejected contact email:", sendResult.error);
-        return redirect("/error?reason=delivery", 303);
+        return respond(
+            { request, redirect },
+            {
+                ok: false,
+                status: 502,
+                message:
+                    "Your message couldn't be sent. Please try again later.",
+            },
+            "/error?reason=delivery",
+        );
     }
 
-    return redirect("/thanks", 303);
+    return respond(
+        { request, redirect },
+        {
+            ok: true,
+            status: 200,
+            message: "Your message has been sent. Thank you!",
+        },
+        "/thanks",
+    );
 }

@@ -5,7 +5,12 @@
             <p>Have an idea or project? Send me a message.</p>
         </div>
 
-        <form class="contact-form" action="/api/contact" method="POST">
+        <form
+            id="contact-form"
+            class="contact-form"
+            action="/api/contact"
+            method="POST"
+        >
             <div class="form-group">
                 <label for="name">Name</label>
                 <input
@@ -29,6 +34,18 @@
             </div>
 
             <div class="form-group">
+                <label for="subject">Subject</label>
+                <input
+                    type="text"
+                    id="subject"
+                    name="subject"
+                    placeholder="What is your message about?"
+                    maxlength="150"
+                    required
+                />
+            </div>
+
+            <div class="form-group">
                 <label for="message">Message</label>
                 <textarea
                     id="message"
@@ -47,11 +64,74 @@
                     autocomplete="off"
                 />
             </div>
-            <button type="submit" class="primary-button">Send Message</button>
+            <button type="submit" class="primary-button">
+                Send Message
+            </button>
 
             <p id="form-status" class="form-message" role="status"></p>
         </form>
     </section>
+
+    <script>
+        const contactForm = document.querySelector("#contact-form");
+        const formStatus = document.querySelector("#form-status");
+        const submitButton = contactForm?.querySelector(
+            'button[type="submit"]',
+        );
+
+        if (
+            contactForm instanceof HTMLFormElement &&
+            formStatus instanceof HTMLParagraphElement &&
+            submitButton instanceof HTMLButtonElement
+        ) {
+            contactForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                if (contactForm.dataset.submitting === "true") return;
+
+                contactForm.dataset.submitting = "true";
+                submitButton.disabled = true;
+                submitButton.textContent = "Sending...";
+                formStatus.dataset.state = "pending";
+                formStatus.textContent = "Sending your message...";
+
+                try {
+                    const response = await fetch(contactForm.action, {
+                        method: "POST",
+                        headers: { Accept: "application/json" },
+                        body: new FormData(contactForm),
+                    });
+                    let result;
+                    try {
+                        result = await response.json();
+                    } catch {
+                        result = null;
+                    }
+
+                    if (!response.ok || !result?.ok) {
+                        throw new Error(
+                            typeof result?.message === "string"
+                                ? result.message
+                                : "We couldn't confirm delivery. Your message is still here; please try again.",
+                        );
+                    }
+
+                    formStatus.dataset.state = "success";
+                    formStatus.textContent = result.message;
+                    contactForm.reset();
+                } catch (error) {
+                    formStatus.dataset.state = "error";
+                    formStatus.textContent =
+                        error instanceof Error && error.message
+                            ? error.message
+                            : "We couldn't confirm delivery. Your message is still here; please try again.";
+                } finally {
+                    delete contactForm.dataset.submitting;
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Send Message";
+                }
+            });
+        }
+    </script>
 
     <style>
         .honeypot {
