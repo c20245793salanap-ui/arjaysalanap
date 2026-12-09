@@ -7,6 +7,10 @@ import {
 
 export const prerender = false;
 
+const resendApiKey = (RESEND_API_KEY || process.env.RESEND_API_KEY || "").trim();
+const contactToEmail = (CONTACT_TO_EMAIL || process.env.CONTACT_TO_EMAIL || "").trim();
+const contactFromEmail = (CONTACT_FROM_EMAIL || process.env.CONTACT_FROM_EMAIL || "").trim();
+
 function escapeHtml(value) {
     const entities = {
         "&": "&amp;",
@@ -86,9 +90,17 @@ export async function POST({ request, redirect }) {
         );
     }
 
-    if (!RESEND_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {
+    const missingSettings = [
+        ["RESEND_API_KEY", resendApiKey],
+        ["CONTACT_TO_EMAIL", contactToEmail],
+        ["CONTACT_FROM_EMAIL", contactFromEmail],
+    ]
+        .filter(([, value]) => !value)
+        .map(([name]) => name);
+
+    if (missingSettings.length > 0) {
         console.error(
-            "Missing RESEND_API_KEY, CONTACT_TO_EMAIL, or CONTACT_FROM_EMAIL",
+            `Contact email configuration missing: ${missingSettings.join(", ")}`,
         );
         return respond(
             { request, redirect },
@@ -102,7 +114,7 @@ export async function POST({ request, redirect }) {
         );
     }
 
-    const resend = new Resend(RESEND_API_KEY);
+    const resend = new Resend(resendApiKey);
     const escapedName = escapeHtml(name);
     const escapedEmail = escapeHtml(email);
     const replyUrl = `mailto:${encodeURIComponent(email).replace(/%40/gi, "@")}`;
@@ -112,8 +124,8 @@ export async function POST({ request, redirect }) {
     let sendResult;
     try {
         sendResult = await resend.emails.send({
-            from: CONTACT_FROM_EMAIL,
-            to: CONTACT_TO_EMAIL,
+            from: contactFromEmail,
+            to: contactToEmail,
             replyTo: email,
             subject: "New website contact message",
             text: `Name: ${name}\nEmail: ${email}\n\n${message}\n\nReply directly to this email to get back in touch.`,
