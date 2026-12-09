@@ -18,7 +18,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             </div>
             <span class="small-label">MESSAGE NOT SENT</span>
             <h1 id="error-title">Something went wrong</h1>
-            <p>
+            <p id="error-details">
                 Your message couldn’t be sent. Please try again in a moment.
             </p>
             <div class="error-actions">
@@ -28,6 +28,22 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </section>
     </main>
 </BaseLayout>
+
+<script>
+    const errorDetails = document.querySelector("#error-details");
+    const reason = new URLSearchParams(window.location.search).get("reason");
+
+    if (errorDetails && reason === "configuration") {
+        errorDetails.textContent =
+            "The contact email settings are missing in this deployment. Add RESEND_API_KEY, CONTACT_TO_EMAIL, and CONTACT_FROM_EMAIL to Vercel's Production environment, then redeploy.";
+    } else if (errorDetails && reason === "delivery") {
+        errorDetails.textContent =
+            "The email service rejected this message. Check the Vercel function logs and make sure CONTACT_FROM_EMAIL uses a sender domain verified in Resend.";
+    } else if (errorDetails && reason === "validation") {
+        errorDetails.textContent =
+            "Please enter your name, a valid email address, and a message of 2,000 characters or fewer.";
+    }
+</script>
 
 <style>
     .error-page {

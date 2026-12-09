@@ -47,6 +47,10 @@ Configure these environment variables for the deployment:
 - `CONTACT_FROM_EMAIL`: a sender address on a domain verified in Resend, for example `JAYJAY | Digital Studio <contact@your-domain.com>`.
 
 For Vercel, add them to the Production environment and redeploy the site.
+`CONTACT_FROM_EMAIL` must be an address on a domain verified in Resend. The
+Resend test sender (`onboarding@resend.dev`) is limited to test recipients; use
+a verified domain to deliver messages to your regular inbox. If sending fails,
+check the Vercel Function logs for the Resend error.
 
 ## 👀 Want to learn more?
 

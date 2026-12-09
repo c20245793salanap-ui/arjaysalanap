@@ -38,14 +38,14 @@ export async function POST({ request, redirect }) {
         name.length > 100 ||
         message.length > 2000
     ) {
-        return redirect("/error", 303);
+        return redirect("/error?reason=validation", 303);
     }
 
     if (!RESEND_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {
         console.error(
             "Missing RESEND_API_KEY, CONTACT_TO_EMAIL, or CONTACT_FROM_EMAIL",
         );
-        return redirect("/error", 303);
+        return redirect("/error?reason=configuration", 303);
     }
 
     const resend = new Resend(RESEND_API_KEY);
@@ -58,12 +58,12 @@ export async function POST({ request, redirect }) {
     let sendResult;
     try {
         sendResult = await resend.emails.send({
-        from: CONTACT_FROM_EMAIL,
-        to: CONTACT_TO_EMAIL,
-        replyTo: email,
-        subject: "New website contact message",
-        text: `Name: ${name}\nEmail: ${email}\n\n${message}\n\nReply directly to this email to get back in touch.`,
-        html: `
+            from: CONTACT_FROM_EMAIL,
+            to: CONTACT_TO_EMAIL,
+            replyTo: email,
+            subject: "New website contact message",
+            text: `Name: ${name}\nEmail: ${email}\n\n${message}\n\nReply directly to this email to get back in touch.`,
+            html: `
             <!doctype html>
             <html lang="en">
                 <body style="margin:0;padding:24px 12px;background-color:#0c1735;font-family:Arial,Helvetica,sans-serif;color:#eff6ff;">
@@ -114,12 +114,12 @@ export async function POST({ request, redirect }) {
         });
     } catch (error) {
         console.error("Failed to send contact email:", error);
-        return redirect("/error", 303);
+        return redirect("/error?reason=delivery", 303);
     }
 
     if (sendResult.error) {
         console.error("Resend rejected contact email:", sendResult.error);
-        return redirect("/error", 303);
+        return redirect("/error?reason=delivery", 303);
     }
 
     return redirect("/thanks", 303);
