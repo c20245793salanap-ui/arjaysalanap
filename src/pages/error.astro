@@ -1,5 +1,96 @@
-<section class="mx-auto max-w-xl px-6 py-24 text-center">
-    <h1 class="text-3xl font-bold">Something went wrong!</h1>
-    <p class="mt-4 text-ink-muted">Please try again later.</p>
-    <a href="/" class="btn-primary mt-8 inline-block">Back to home</a>
-  </section>
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout motionEnabled={false}>
+    <main class="error-page">
+        <section class="error-card" aria-labelledby="error-title">
+            <div class="error-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path
+                        d="M12 8v5m0 3h.01M10.3 3.9 1.8 18.1a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+            </div>
+            <span class="small-label">MESSAGE NOT SENT</span>
+            <h1 id="error-title">Something went wrong</h1>
+            <p>
+                Your message couldn’t be sent. Please try again in a moment.
+            </p>
+            <div class="error-actions">
+                <a class="primary-button" href="/#contact">Try again</a>
+                <a class="secondary-button" href="/">Back to home</a>
+            </div>
+        </section>
+    </main>
+</BaseLayout>
+
+<style>
+    .error-page {
+        display: grid;
+        min-height: 65vh;
+        place-items: center;
+        padding: 48px 16px;
+    }
+
+    .error-card {
+        width: min(100%, 620px);
+        padding: clamp(2rem, 6vw, 4rem);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background:
+            linear-gradient(145deg, rgba(29, 78, 216, 0.12), transparent 58%),
+            var(--panel);
+        box-shadow: 0 24px 60px var(--shadow);
+        text-align: center;
+    }
+
+    .error-icon {
+        display: grid;
+        width: 64px;
+        height: 64px;
+        place-items: center;
+        margin: 0 auto 1.5rem;
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        border-radius: 50%;
+        background: rgba(248, 113, 113, 0.12);
+        color: #fca5a5;
+    }
+
+    .error-icon svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    .error-card .small-label {
+        margin-bottom: 0.75rem;
+    }
+
+    .error-card h1 {
+        margin: 0;
+        color: var(--text);
+        font-size: clamp(2.2rem, 6vw, 3.5rem);
+        font-weight: 900;
+        letter-spacing: -0.06em;
+        line-height: 1.05;
+    }
+
+    .error-card p {
+        max-width: 420px;
+        margin: 1rem auto 0;
+        color: var(--muted);
+        line-height: 1.7;
+    }
+
+    .error-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.85rem;
+        margin-top: 2rem;
+    }
+</style>

@@ -38,6 +38,16 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 
+## Contact form email
+
+Configure these environment variables for the deployment:
+
+- `RESEND_API_KEY`: your Resend API key.
+- `CONTACT_TO_EMAIL`: the inbox that should receive contact messages.
+- `CONTACT_FROM_EMAIL`: a sender address on a domain verified in Resend, for example `JAYJAY | Digital Studio <contact@your-domain.com>`.
+
+For Vercel, add them to the Production environment and redeploy the site.
+
 ## 👀 Want to learn more?
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

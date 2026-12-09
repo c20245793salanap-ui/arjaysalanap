@@ -1,5 +1,9 @@
 import { Resend } from "resend";
-import { RESEND_API_KEY, CONTACT_TO_EMAIL } from "astro:env/server";
+import {
+    RESEND_API_KEY,
+    CONTACT_TO_EMAIL,
+    CONTACT_FROM_EMAIL,
+} from "astro:env/server";
 
 export const prerender = false;
 
@@ -37,8 +41,10 @@ export async function POST({ request, redirect }) {
         return redirect("/error", 303);
     }
 
-    if (!RESEND_API_KEY || !CONTACT_TO_EMAIL) {
-        console.error("Missing RESEND_API_KEY or CONTACT_TO_EMAIL");
+    if (!RESEND_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {
+        console.error(
+            "Missing RESEND_API_KEY, CONTACT_TO_EMAIL, or CONTACT_FROM_EMAIL",
+        );
         return redirect("/error", 303);
     }
 
@@ -49,7 +55,7 @@ export async function POST({ request, redirect }) {
     const escapedReplyUrl = escapeHtml(replyUrl);
     const escapedMessage = escapeHtml(message).replace(/\r\n?|\n/g, "<br>");
     const { error } = await resend.emails.send({
-        from: "JAYJAY | Digital Studio <onboarding@resend.dev>",
+        from: CONTACT_FROM_EMAIL,
         to: CONTACT_TO_EMAIL,
         replyTo: email,
         subject: "New website contact message",
