@@ -54,7 +54,10 @@ export async function POST({ request, redirect }) {
     const replyUrl = `mailto:${encodeURIComponent(email).replace(/%40/gi, "@")}`;
     const escapedReplyUrl = escapeHtml(replyUrl);
     const escapedMessage = escapeHtml(message).replace(/\r\n?|\n/g, "<br>");
-    const { error } = await resend.emails.send({
+
+    let sendResult;
+    try {
+        sendResult = await resend.emails.send({
         from: CONTACT_FROM_EMAIL,
         to: CONTACT_TO_EMAIL,
         replyTo: email,
@@ -108,10 +111,14 @@ export async function POST({ request, redirect }) {
                 </body>
             </html>
         `,
-    });
+        });
+    } catch (error) {
+        console.error("Failed to send contact email:", error);
+        return redirect("/error", 303);
+    }
 
-    if (error) {
-        console.error(error);
+    if (sendResult.error) {
+        console.error("Resend rejected contact email:", sendResult.error);
         return redirect("/error", 303);
     }
 

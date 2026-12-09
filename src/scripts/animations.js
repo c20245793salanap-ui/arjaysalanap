@@ -146,16 +146,3 @@ toggleButton?.addEventListener("click", () => {
     const isDark = document.documentElement.classList.contains("dark");
     toggleButton.textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
 });
-// Demo form behavior only; this does not send an email.
-const contactForm = document.querySelector("#contact-form");
-const formStatus = document.querySelector("#form-status");
-contactForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (formStatus) formStatus.textContent =
-        "Thanks for your message! Connect a backend to receive submissions.";
-    if (formStatus) formStatus.style.color =
-        document.documentElement.classList.contains("dark")
-            ? "#EFF6FF"
-            : "#1D4ED8";
-    contactForm.reset();
-});
