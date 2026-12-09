@@ -80,9 +80,6 @@ export async function POST({ request, redirect }) {
         validationErrors.push("Enter a valid email address.");
     }
     if (!message) validationErrors.push("Message is required.");
-    if (message.length > 2000) {
-        validationErrors.push("Message must be 2,000 characters or fewer.");
-    }
 
     if (validationErrors.length > 0) {
         return respond(
