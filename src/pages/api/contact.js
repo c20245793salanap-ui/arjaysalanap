@@ -37,6 +37,24 @@ function respond({ request, redirect }, { ok, status, message }, fallbackPath) {
     return redirect(fallbackPath, 303);
 }
 
+function getResendFailureMessage(error) {
+    const statusCode = Number(error?.statusCode ?? error?.status);
+
+    if (statusCode === 401) {
+        return "The email service rejected its API key. Check RESEND_API_KEY in Vercel's Production environment and redeploy.";
+    }
+
+    if (statusCode === 403 || statusCode === 422) {
+        return "The email service rejected the sender or recipient. Verify CONTACT_FROM_EMAIL uses a Resend-verified domain and CONTACT_TO_EMAIL is permitted for your account.";
+    }
+
+    if (statusCode === 429) {
+        return "The email service is receiving too many requests. Please wait a moment and try again.";
+    }
+
+    return "The email service rejected this message. Check the Resend error in Vercel Function Logs.";
+}
+
 export async function POST({ request, redirect }) {
     let formData;
     try {
@@ -80,6 +98,9 @@ export async function POST({ request, redirect }) {
         validationErrors.push("Enter a valid email address.");
     }
     if (!message) validationErrors.push("Message is required.");
+    if (message.length > 2000) {
+        validationErrors.push("Message must be 2,000 characters or fewer.");
+    }
 
     if (validationErrors.length > 0) {
         return respond(
@@ -189,7 +210,7 @@ export async function POST({ request, redirect }) {
                 ok: false,
                 status: 502,
                 message:
-                    "Your message couldn't be sent. Check the email address and try again later.",
+                    "The email service couldn't complete the request. Check the Vercel Function Logs and try again.",
             },
             "/error?reason=delivery",
         );
@@ -202,8 +223,7 @@ export async function POST({ request, redirect }) {
             {
                 ok: false,
                 status: 502,
-                message:
-                    "Your message couldn't be sent. Please try again later.",
+                message: getResendFailureMessage(sendResult.error),
             },
             "/error?reason=delivery",
         );
@@ -214,7 +234,7 @@ export async function POST({ request, redirect }) {
         {
             ok: true,
             status: 200,
-            message: "Your message has been sent. Thank you!",
+            message: "Your message has been sent successfully!",
         },
         "/thanks",
     );

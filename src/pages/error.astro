@@ -38,7 +38,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             "The contact email settings are missing in this deployment. Add RESEND_API_KEY, CONTACT_TO_EMAIL, and CONTACT_FROM_EMAIL to Vercel's Production environment, then redeploy.";
     } else if (errorDetails && reason === "delivery") {
         errorDetails.textContent =
-            "The email service rejected this message. Check the Vercel function logs and make sure CONTACT_FROM_EMAIL uses a sender domain verified in Resend.";
+            "The email service rejected this message. Check RESEND_API_KEY, verify CONTACT_FROM_EMAIL uses a Resend-verified domain, and review the Vercel Function Logs for the provider's error.";
     } else if (errorDetails && reason === "validation") {
         errorDetails.textContent =
             "Please enter your name, a valid email address, and a message of 2,000 characters or fewer.";
