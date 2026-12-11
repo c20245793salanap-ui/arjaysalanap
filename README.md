@@ -1,57 +1,42 @@
-# Astro Starter Kit: Minimal
-
-```sh
-npm create astro@latest -- --template minimal
-```
-
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+# JAYJAY Portfolio
 
 ## Contact form email
 
-Configure these environment variables for the deployment:
+The contact form is handled by the Astro server endpoint at `/api/contact`.
+It uses the official Resend SDK and sends accepted messages to
+`c20245793.salanap@csav.edu.ph`. The visitor's email is set as `replyTo`.
 
-- `RESEND_API_KEY`: your Resend API key.
-- `CONTACT_TO_EMAIL`: the inbox that should receive contact messages.
-- `CONTACT_FROM_EMAIL`: a sender address on a domain verified in Resend, for example `JAYJAY | Digital Studio <contact@your-domain.com>`.
+Configure these server-only environment variables:
 
-For Vercel, add them to the Production environment and redeploy the site.
-`CONTACT_FROM_EMAIL` must be an address on a domain verified in Resend. The
-Resend test sender (`onboarding@resend.dev`) is limited to test recipients; use
-a verified domain to deliver messages to your regular inbox. If sending fails,
-check the Vercel Function logs for the Resend error.
+- `RESEND_API_KEY`: an API key from Resend.
+- `CONTACT_FROM_EMAIL`: a sender address on a domain verified in your Resend
+  account.
 
-## 👀 Want to learn more?
+Set both values in Vercel for **Production** and **Preview**, then redeploy.
+Do not use `NEXT_PUBLIC_` or any other public variable prefix for the API key.
+For local development, copy `.env.example` to `.env` and add the same values.
+Never commit `.env`.
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+In Resend, verify the sender's domain and configure its DNS records before
+using that address. The API key must have permission to send from the verified
+domain. Resend accepting the request is what triggers the form's success
+message; delivery to the inbox may also depend on recipient mail filtering.
+For provider errors, use Vercel Function Logs. They record a safe category and
+HTTP status (when available), without the API key, submitted message, or raw
+provider response. Categories distinguish missing API key or verified sender,
+invalid API key, unverified/unauthorized sender, invalid recipient, Resend
+rejections, network failures, and provider/server errors.
+
+The endpoint validates submissions server-side, includes a hidden honeypot,
+rejects cross-origin browser submissions, limits request size, and applies a
+per-server-instance request rate limit. For higher-volume abuse protection,
+add a shared rate-limiting or CAPTCHA service.
+
+## Commands
+
+| Command | Action |
+| :-- | :-- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Start the Astro development server |
+| `npm run build` | Build the site |
+| `npm run preview` | Preview the production build |

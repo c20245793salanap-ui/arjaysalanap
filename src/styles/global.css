@@ -58,7 +58,8 @@ a {
 }
 
 .site-shell {
-    max-width: 1280px;
+    width: 100%;
+    max-width: none;
     margin: 0 auto;
     padding: 0 36px 40px;
 }
@@ -855,6 +856,171 @@ a {
     .feature-card,
     .service-card {
         min-height: auto;
+    }
+}
+
+@media (orientation: landscape) and (min-width: 701px) and (max-height: 800px) {
+    .site-shell {
+        padding-bottom: 32px;
+    }
+
+    .topbar {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .hero {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: clamp(18px, 2.5vw, 28px);
+        padding: clamp(24px, 4vh, 36px) 0 clamp(28px, 5vh, 42px);
+    }
+
+    .hero h1 {
+        font-size: clamp(2.35rem, 4vw, 4.1rem);
+    }
+
+    .hero p {
+        margin-top: 0.9rem;
+        line-height: 1.55;
+    }
+
+    .hero-actions {
+        margin-top: 1.35rem;
+    }
+
+    .device-card {
+        width: min(100%, 340px);
+    }
+
+    .monitor-screen {
+        min-height: 220px;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+    .site-shell {
+        padding: 8px 14px 28px;
+    }
+
+    .topbar {
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 -14px;
+        padding: 8px 14px;
+    }
+
+    .brand {
+        font-size: 0.9rem;
+    }
+
+    .nav {
+        flex-wrap: nowrap;
+        gap: 0.65rem;
+        font-size: 0.56rem;
+        letter-spacing: 0.08em;
+    }
+
+    .header-actions {
+        width: auto;
+        justify-content: flex-end;
+        gap: 0.3rem;
+    }
+
+    .nav-button {
+        padding: 0.38rem 0.5rem;
+        font-size: 0.58rem;
+    }
+
+    .hero {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        align-items: center;
+        gap: 14px;
+        padding: 12px 0 20px;
+        text-align: left;
+    }
+
+    .hero-copy {
+        min-width: 0;
+        margin-right: 0;
+        margin-left: 0;
+    }
+
+    .eyebrow {
+        margin-bottom: 0.55rem;
+    }
+
+    .hero h1 {
+        font-size: clamp(1.65rem, 5vw, 2.7rem);
+        line-height: 0.97;
+    }
+
+    .hero p {
+        margin: 0.65rem 0 0;
+        font-size: 0.8rem;
+        line-height: 1.45;
+    }
+
+    .hero-actions {
+        justify-content: flex-start;
+        gap: 0.55rem;
+        margin-top: 0.9rem;
+    }
+
+    .hero-actions .primary-button,
+    .hero-actions .secondary-button {
+        min-height: 40px;
+        padding: 0.65rem 0.85rem;
+        font-size: 0.58rem;
+    }
+
+    .hero-visual {
+        padding-top: 0;
+    }
+
+    .device-card {
+        width: min(100%, 280px);
+        padding: 0.7rem;
+        border-radius: 20px;
+        box-shadow: 8px 8px 0 var(--bg-deep);
+    }
+
+    .monitor-screen {
+        min-height: 155px;
+        border-radius: 14px;
+    }
+
+    .profile-card {
+        width: min(84%, 250px);
+        min-height: 135px;
+        gap: 0.45rem;
+        border-radius: 14px;
+    }
+
+    .profile-avatar {
+        width: 44px;
+        height: 44px;
+        font-size: 1.4rem;
+    }
+
+    .profile-card strong {
+        font-size: 0.85rem;
+    }
+
+    .profile-caption {
+        font-size: 0.62rem;
+    }
+
+    .profile-tags span {
+        padding: 0.25rem 0.4rem;
+        font-size: 0.5rem;
+    }
+
+    .bottom-badge {
+        gap: 0.45rem;
+        margin-top: 0.45rem;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.55rem;
     }
 }
 

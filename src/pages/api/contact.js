@@ -1,15 +1,26 @@
 import { Resend } from "resend";
+import { RESEND_API_KEY, CONTACT_FROM_EMAIL } from "astro:env/server";
 import {
-    RESEND_API_KEY,
-    CONTACT_TO_EMAIL,
-    CONTACT_FROM_EMAIL,
-} from "astro:env/server";
+    getResendErrorCategory,
+    getResendStatusCode,
+} from "../../lib/resend-error-category.js";
 
 export const prerender = false;
 
-const resendApiKey = (RESEND_API_KEY || process.env.RESEND_API_KEY || "").trim();
-const contactToEmail = (CONTACT_TO_EMAIL || process.env.CONTACT_TO_EMAIL || "").trim();
-const contactFromEmail = (CONTACT_FROM_EMAIL || process.env.CONTACT_FROM_EMAIL || "").trim();
+const resendApiKey = (
+    process.env.RESEND_API_KEY ||
+    RESEND_API_KEY ||
+    ""
+).trim();
+const contactFromEmail = (
+    process.env.CONTACT_FROM_EMAIL ||
+    CONTACT_FROM_EMAIL ||
+    ""
+).trim();
+const contactToEmail = "c20245793.salanap@csav.edu.ph";
+const maximumRequestsPerWindow = 5;
+const rateLimitWindowMs = 10 * 60 * 1000;
+const requestsByAddress = new Map();
 
 function escapeHtml(value) {
     const entities = {
@@ -37,113 +48,144 @@ function respond({ request, redirect }, { ok, status, message }, fallbackPath) {
     return redirect(fallbackPath, 303);
 }
 
-function getResendFailureMessage(error) {
-    const statusCode = Number(error?.statusCode ?? error?.status);
-
-    if (statusCode === 401) {
-        return "The email service rejected its API key. Check RESEND_API_KEY in Vercel's Production environment and redeploy.";
+function isRateLimited(address, now) {
+    for (const [key, request] of requestsByAddress) {
+        if (now - request.windowStartedAt >= rateLimitWindowMs) {
+            requestsByAddress.delete(key);
+        }
     }
 
-    if (statusCode === 403 || statusCode === 422) {
-        return "The email service rejected the sender or recipient. Verify CONTACT_FROM_EMAIL uses a Resend-verified domain and CONTACT_TO_EMAIL is permitted for your account.";
+    const request = requestsByAddress.get(address);
+    if (!request || now - request.windowStartedAt >= rateLimitWindowMs) {
+        requestsByAddress.set(address, { windowStartedAt: now, count: 1 });
+        return false;
     }
 
-    if (statusCode === 429) {
-        return "The email service is receiving too many requests. Please wait a moment and try again.";
-    }
-
-    return "The email service rejected this message. Check the Resend error in Vercel Function Logs.";
+    request.count += 1;
+    return request.count > maximumRequestsPerWindow;
 }
 
-export async function POST({ request, redirect }) {
+function getClientAddress(request) {
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    return forwardedFor?.split(",")[0]?.trim() || "unknown";
+}
+
+function failure({ request, redirect }, status) {
+    return respond(
+        { request, redirect },
+        {
+            ok: false,
+            status,
+            message: "Unable to send your message. Please try again later.",
+        },
+        "/error?reason=delivery",
+    );
+}
+
+function getSafeErrorName(error) {
+    const name = error instanceof Error ? error.name : "";
+    const safeNames = new Set([
+        "Error",
+        "TypeError",
+        "RangeError",
+        "ReferenceError",
+        "SyntaxError",
+        "URIError",
+        "AbortError",
+    ]);
+
+    return safeNames.has(name) ? name : "UnknownError";
+}
+
+async function handleContact({ request, redirect }) {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) {
+        return failure({ request, redirect }, 403);
+    }
+
+    if (request.headers.get("sec-fetch-site") === "cross-site") {
+        return failure({ request, redirect }, 403);
+    }
+
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 12_000) {
+        return failure({ request, redirect }, 413);
+    }
+
     let formData;
     try {
         formData = await request.formData();
     } catch (error) {
-        console.error("Could not read contact form submission:", error);
-        return respond(
-            { request, redirect },
-            {
-                ok: false,
-                status: 400,
-                message: "We couldn't read your message. Please try again.",
-            },
-            "/error?reason=validation",
-        );
+        console.warn("Contact API request rejected", {
+            category: "INVALID_FORM_BODY",
+            errorName: getSafeErrorName(error),
+        });
+        return failure({ request, redirect }, 400);
     }
 
     if (formData.get("website")) {
-        return respond(
-            { request, redirect },
-            {
-                ok: true,
-                status: 200,
-                message: "Thank you. Your message has been received.",
-            },
-            "/thanks",
-        );
+        return failure({ request, redirect }, 400);
     }
 
-    const name = String(formData.get("name") ?? "").trim();
-    const email = String(formData.get("email") ?? "").trim();
-    const message = String(formData.get("message") ?? "").trim();
+    const getTextField = (fieldName) => {
+        const value = formData.get(fieldName);
+        return typeof value === "string" ? value.trim() : "";
+    };
+    const name = getTextField("name");
+    const email = getTextField("email");
+    const message = getTextField("message").replace(/\r\n?/g, "\n");
     const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    const validationErrors = [];
+    const hasUnsafeCharacters = /[\u0000-\u001f\u007f]/;
+    const hasUnsafeMessageCharacters =
+        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
-    if (!name) validationErrors.push("Name is required.");
-    if (name.length > 100) {
-        validationErrors.push("Name must be 100 characters or fewer.");
-    }
-    if (!emailLooksValid || email.length > 254) {
-        validationErrors.push("Enter a valid email address.");
-    }
-    if (!message) validationErrors.push("Message is required.");
-    if (message.length > 2000) {
-        validationErrors.push("Message must be 2,000 characters or fewer.");
+    if (
+        !name ||
+        name.length > 100 ||
+        hasUnsafeCharacters.test(name) ||
+        !emailLooksValid ||
+        email.length > 254 ||
+        hasUnsafeCharacters.test(email) ||
+        !message ||
+        message.trim().length === 0 ||
+        message.length > 2000 ||
+        hasUnsafeMessageCharacters.test(message)
+    ) {
+        return failure({ request, redirect }, 400);
     }
 
-    if (validationErrors.length > 0) {
-        return respond(
-            { request, redirect },
-            {
-                ok: false,
-                status: 400,
-                message: validationErrors.join(" "),
-            },
-            "/error?reason=validation",
-        );
+    const now = Date.now();
+    if (isRateLimited(getClientAddress(request), now)) {
+        return failure({ request, redirect }, 429);
     }
 
     const missingSettings = [
         ["RESEND_API_KEY", resendApiKey],
-        ["CONTACT_TO_EMAIL", contactToEmail],
         ["CONTACT_FROM_EMAIL", contactFromEmail],
     ]
         .filter(([, value]) => !value)
         .map(([name]) => name);
 
     if (missingSettings.length > 0) {
-        console.error(
-            `Contact email configuration missing: ${missingSettings.join(", ")}`,
-        );
-        return respond(
-            { request, redirect },
-            {
-                ok: false,
-                status: 503,
-                message:
-                    "The contact email service is not configured. Please try again later.",
-            },
-            "/error?reason=configuration",
-        );
+        console.error("Contact email configuration missing", {
+            category: "CONFIGURATION_MISSING",
+            causes: missingSettings.map((setting) =>
+                setting === "RESEND_API_KEY"
+                    ? "MISSING_API_KEY"
+                    : "MISSING_VERIFIED_SENDER",
+            ),
+            missingSettings,
+        });
+        return failure({ request, redirect }, 503);
     }
 
     const resend = new Resend(resendApiKey);
     const escapedName = escapeHtml(name);
     const escapedEmail = escapeHtml(email);
+    const submittedAt = new Date(now).toISOString();
     const replyUrl = `mailto:${encodeURIComponent(email).replace(/%40/gi, "@")}`;
     const escapedReplyUrl = escapeHtml(replyUrl);
-    const escapedMessage = escapeHtml(message).replace(/\r\n?|\n/g, "<br>");
+    const escapedMessage = escapeHtml(message).replace(/\n/g, "<br>");
 
     let sendResult;
     try {
@@ -151,8 +193,8 @@ export async function POST({ request, redirect }) {
             from: contactFromEmail,
             to: contactToEmail,
             replyTo: email,
-            subject: "New website contact message",
-            text: `Name: ${name}\nEmail: ${email}\n\n${message}\n\nReply directly to this email to get back in touch.`,
+            subject: "New Message from JAYJAY Portfolio",
+            text: `Name: ${name}\nEmail: ${email}\nSubmitted at (UTC): ${submittedAt}\n\n${message}\n\nReply directly to this email to get back in touch.`,
             html: `
             <!doctype html>
             <html lang="en">
@@ -176,6 +218,7 @@ export async function POST({ request, redirect }) {
                                             <p style="margin:0 0 6px;color:#93c5fd;font-size:10px;font-weight:bold;letter-spacing:1.2px;">FROM</p>
                                             <p style="margin:0 0 3px;color:#eff6ff;font-size:15px;font-weight:bold;line-height:1.5;">${escapedName}</p>
                                             <p style="margin:0 0 20px;font-size:13px;line-height:1.5;"><a href="${escapedReplyUrl}" style="color:#93c5fd;text-decoration:underline;">${escapedEmail}</a></p>
+                                            <p style="margin:0 0 20px;color:#b8c5df;font-size:12px;line-height:1.5;">Submitted at (UTC): ${submittedAt}</p>
                                             <p style="margin:0 0 8px;color:#93c5fd;font-size:10px;font-weight:bold;letter-spacing:1.2px;">MESSAGE</p>
                                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
                                                 <tr>
@@ -203,39 +246,55 @@ export async function POST({ request, redirect }) {
         `,
         });
     } catch (error) {
-        console.error("Failed to send contact email:", error);
-        return respond(
-            { request, redirect },
-            {
-                ok: false,
-                status: 502,
-                message:
-                    "The email service couldn't complete the request. Check the Vercel Function Logs and try again.",
-            },
-            "/error?reason=delivery",
-        );
+        console.error("Contact email provider request failed", {
+            category: getResendErrorCategory(error),
+            httpStatus: getResendStatusCode(error),
+            errorName: getSafeErrorName(error),
+        });
+        return failure({ request, redirect }, 502);
     }
 
     if (sendResult.error) {
-        console.error("Resend rejected contact email:", sendResult.error);
-        return respond(
-            { request, redirect },
-            {
-                ok: false,
-                status: 502,
-                message: getResendFailureMessage(sendResult.error),
-            },
-            "/error?reason=delivery",
-        );
+        console.error("Resend rejected contact email", {
+            category: getResendErrorCategory(sendResult.error),
+            httpStatus: getResendStatusCode(sendResult.error),
+        });
+        return failure({ request, redirect }, 502);
     }
+
+    if (!sendResult.data?.id) {
+        console.error("Resend returned no acceptance ID", {
+            category: "RESEND_ACCEPTANCE_UNCONFIRMED",
+        });
+        return failure({ request, redirect }, 502);
+    }
+
+    console.info("Resend accepted contact email", {
+        category: "RESEND_ACCEPTED",
+        httpStatus: 200,
+        emailId: sendResult.data.id,
+    });
 
     return respond(
         { request, redirect },
         {
             ok: true,
             status: 200,
-            message: "Your message has been sent successfully!",
+            message:
+                "Your message has been sent successfully! Thank you for contacting me.",
         },
         "/thanks",
     );
+}
+
+export async function POST(context) {
+    try {
+        return await handleContact(context);
+    } catch (error) {
+        console.error("Contact API route failed", {
+            category: "API_ROUTE_ERROR",
+            errorName: getSafeErrorName(error),
+        });
+        return failure(context, 500);
+    }
 }
